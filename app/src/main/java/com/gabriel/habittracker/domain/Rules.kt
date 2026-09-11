@@ -4,6 +4,7 @@ import com.gabriel.habittracker.data.Habit
 import com.gabriel.habittracker.data.HabitType
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.YearMonth
 
 /** Spec 3.5: o dia do app vira às 04:00; até 03:59 conta para o dia anterior. */
 fun appDate(now: LocalDateTime): LocalDate = now.minusHours(4).toLocalDate()
@@ -40,4 +41,25 @@ fun streak(habit: Habit, done: Set<LocalDate>, off: Set<LocalDate>, today: Local
         day = day.plusDays(1)
     }
     return Streak(current, best)
+}
+
+/**
+ * Spec 3.4: cumpridos ÷ agendados no mês, sem contar folgas.
+ * Período: de max(dia 1, criação) até min(fim do mês, hoje). Hoje só entra se já cumprido.
+ */
+fun monthPercent(
+    habit: Habit, done: Set<LocalDate>, off: Set<LocalDate>, month: YearMonth, today: LocalDate,
+): Int? {
+    var scheduled = 0
+    var hits = 0
+    var day = maxOf(month.atDay(1), habit.createdOn)
+    val end = minOf(month.atEndOfMonth(), today)
+    while (!day.isAfter(end)) {
+        if (habit.isScheduled(day) && day !in off && (day != today || day in done)) {
+            scheduled++
+            if (day in done) hits++
+        }
+        day = day.plusDays(1)
+    }
+    return if (scheduled == 0) null else hits * 100 / scheduled
 }
