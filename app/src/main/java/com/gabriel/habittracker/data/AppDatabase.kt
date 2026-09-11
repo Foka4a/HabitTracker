@@ -14,6 +14,6 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         // Uma instância por processo; o container manual do P2 guarda o resultado.
         fun build(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "habittracker.db").build()
+            Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "habittracker.db").build()
     }
 }

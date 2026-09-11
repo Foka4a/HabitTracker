@@ -23,13 +23,13 @@ data class HabitStats(val streak: Streak, val monthPercent: Int?)
  */
 class HabitRepository(
     private val dao: HabitDao,
-    private val clock: Clock = Clock.systemDefaultZone(),
+    private val clock: () -> Clock = { Clock.systemDefaultZone() },
     private val afterWrite: suspend () -> Unit = {},
 ) {
     // ponytail: Mutex só serializa dentro do processo; trocar por transação Room se surgir outro processo
     private val mutex = Mutex()
 
-    fun today(): LocalDate = appDate(LocalDateTime.now(clock))
+    fun today(): LocalDate = appDate(LocalDateTime.now(clock()))
 
     suspend fun habits(): List<Habit> = dao.habits()
 
@@ -55,8 +55,8 @@ class HabitRepository(
     }
 
     suspend fun update(habit: Habit): Unit = write {
-        requireHabit(habit.id)
-        dao.update(habit)
+        val stored = requireHabit(habit.id)
+        dao.update(habit.copy(createdOn = stored.createdOn))
     }
 
     suspend fun delete(habit: Habit): Unit = write {

@@ -31,7 +31,7 @@ class HabitRepositoryTest {
     private val sep11 = d("2026-09-11")
 
     private fun repoAt(time: String) = HabitRepository(
-        dao, Clock.fixed(LocalDateTime.parse(time).atZone(zone).toInstant(), zone),
+        dao, { Clock.fixed(LocalDateTime.parse(time).atZone(zone).toInstant(), zone) },
     ) { writes++ }
 
     @Before fun setUp() {
@@ -49,6 +49,21 @@ class HabitRepositoryTest {
         repoAt("2026-09-12T04:00").toggleDone(id)
         assertEquals(1, dao.amount(id, d("2026-09-11")))
         assertEquals(1, dao.amount(id, d("2026-09-12")))
+    }
+
+    @Test fun `today le o clock a cada chamada, nao so na construcao`() = runTest {
+        var clock = Clock.fixed(LocalDateTime.parse("2026-09-11T12:00").atZone(zone).toInstant(), zone)
+        val repo = HabitRepository(dao, { clock }) { writes++ }
+        assertEquals(d("2026-09-11"), repo.today())
+        clock = Clock.fixed(LocalDateTime.parse("2026-09-12T12:00").atZone(zone).toInstant(), zone)
+        assertEquals(d("2026-09-12"), repo.today())
+    }
+
+    @Test fun `update preserva o createdOn gravado, ignorando o do chamador`() = runTest {
+        val repo = repoAt("2026-09-11T12:00")
+        val id = repo.create(testHabit())
+        repo.update(dao.habit(id)!!.copy(name = "Novo", createdOn = d("2000-01-01")))
+        assertEquals(sep11, dao.habit(id)!!.createdOn)
     }
 
     @Test fun `create poe no fim da lista com createdOn do dia do app`() = runTest {

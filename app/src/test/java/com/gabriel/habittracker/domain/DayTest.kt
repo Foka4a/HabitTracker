@@ -62,6 +62,16 @@ class DayTest {
         assertEquals(listOf(3L, 2L, 6L, 4L, 5L), nextQueue(day).map { it.id })
     }
 
+    @Test fun `fila ordena pelo dia do app, 01h vem depois de 23h`() {
+        val habits = listOf(
+            testHabit(id = 1, time = LocalTime.of(8, 0)),
+            testHabit(id = 2, time = LocalTime.of(23, 0)),
+            testHabit(id = 3, time = LocalTime.of(1, 0)),
+        )
+        val day = dayOf(today, habits, emptyList(), emptyList())
+        assertEquals(listOf(1L, 2L, 3L), nextQueue(day).map { it.id })
+    }
+
     @Test fun `tudo feito fila vazia e dia fechado`() {
         val habits = listOf(testHabit(id = 1), testHabit(id = 2))
         val day = dayOf(today, habits, listOf(entry(1), entry(2)), emptyList())

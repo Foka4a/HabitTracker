@@ -57,4 +57,8 @@ class HabitRulesTest {
     @Test fun `nome em branco e rejeitado`() {
         assertThrows(IllegalArgumentException::class.java) { testHabit(name = " ") }
     }
+
+    @Test fun `habito sem dias e rejeitado`() {
+        assertThrows(IllegalArgumentException::class.java) { testHabit(days = emptySet()) }
+    }
 }

@@ -94,5 +94,6 @@ fun dayProgress(day: Day) = DayProgress(day.due.count(day::isDone), day.due.size
  */
 fun nextQueue(day: Day): List<Habit> {
     val (timed, untimed) = day.due.filterNot(day::isDone).partition { it.time != null }
-    return timed.sortedBy { it.time } + untimed
+    // Spec 3.5: o dia do app vira às 04:00, então ordena pelo horário deslocado -4h (01:00 vem depois de 23:00).
+    return timed.sortedBy { it.time!!.minusHours(4) } + untimed
 }

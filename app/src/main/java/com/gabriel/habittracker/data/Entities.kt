@@ -29,6 +29,7 @@ data class Habit(
 ) {
     init {
         require(name.isNotBlank()) { "nome vazio" }
+        require(days.isNotEmpty()) { "escolha ao menos um dia" }
         require(target >= 1) { "alvo deve ser >= 1" }
         require(reminderMinutesBefore == null || (time != null && reminderMinutesBefore >= 0)) {
             "lembrete exige horário"
