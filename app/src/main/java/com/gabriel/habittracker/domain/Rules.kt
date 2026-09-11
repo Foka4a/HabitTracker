@@ -1,5 +1,7 @@
 package com.gabriel.habittracker.domain
 
+import com.gabriel.habittracker.data.DayOff
+import com.gabriel.habittracker.data.Entry
 import com.gabriel.habittracker.data.Habit
 import com.gabriel.habittracker.data.HabitType
 import java.time.LocalDate
@@ -62,4 +64,35 @@ fun monthPercent(
         day = day.plusDays(1)
     }
     return if (scheduled == 0) null else hits * 100 / scheduled
+}
+
+/** Retrato de um dia do app: hábitos devidos (agendados, sem folga) e quantidades registradas. */
+data class Day(val date: LocalDate, val due: List<Habit>, val amounts: Map<Long, Int>) {
+    fun isDone(habit: Habit): Boolean = habit.isDone(amounts[habit.id] ?: 0)
+}
+
+fun dayOf(date: LocalDate, habits: List<Habit>, entries: List<Entry>, offs: List<DayOff>): Day {
+    val offIds = offs.filter { it.date == date }.map { it.habitId }.toSet()
+    return Day(
+        date = date,
+        due = habits
+            .filter { it.isScheduled(date) && it.id !in offIds }
+            .sortedWith(compareBy({ it.position }, { it.id })),
+        amounts = entries.filter { it.date == date }.associate { it.habitId to it.amount },
+    )
+}
+
+data class DayProgress(val done: Int, val total: Int) {
+    val label: String get() = "$done de $total"
+}
+
+fun dayProgress(day: Day) = DayProgress(day.due.count(day::isDone), day.due.size)
+
+/**
+ * Spec 5 (3b): pendentes com horário em ordem de horário (atrasados incluídos),
+ * depois os sem horário na ordem da lista. Vazia = "Dia fechado".
+ */
+fun nextQueue(day: Day): List<Habit> {
+    val (timed, untimed) = day.due.filterNot(day::isDone).partition { it.time != null }
+    return timed.sortedBy { it.time } + untimed
 }
