@@ -54,9 +54,15 @@ class HabitRepository(
         dao.insert(habit.copy(id = 0, createdOn = today(), position = dao.nextPosition()))
     }
 
-    suspend fun update(habit: Habit): Unit = write { dao.update(habit) }
+    suspend fun update(habit: Habit): Unit = write {
+        requireHabit(habit.id)
+        dao.update(habit)
+    }
 
-    suspend fun delete(habit: Habit): Unit = write { dao.delete(habit) }
+    suspend fun delete(habit: Habit): Unit = write {
+        requireHabit(habit.id)
+        dao.delete(habit)
+    }
 
     /** Sim/não: marca se pendente, desmarca se feito (app e toque nos widgets 3a/3b/3c). */
     suspend fun toggleDone(habitId: Long): Unit =
@@ -71,17 +77,21 @@ class HabitRepository(
 
     /** "Folga hoje" (spec 3.4): liga ou desliga a folga no dia do app. */
     suspend fun toggleDayOff(habitId: Long): Unit = write {
+        requireHabit(habitId)
         val date = today()
         if (dao.deleteDayOff(habitId, date) == 0) dao.insertDayOff(DayOff(habitId, date))
     }
 
     private suspend fun setAmount(habitId: Long, type: HabitType, next: (Int) -> Int): Unit = write {
-        val habit = requireNotNull(dao.habit(habitId)) { "hábito $habitId não existe" }
+        val habit = requireHabit(habitId)
         require(habit.type == type) { "operação de $type em hábito ${habit.type}" }
         val date = today()
         val amount = next(dao.amount(habitId, date) ?: 0)
         if (amount == 0) dao.deleteEntry(habitId, date) else dao.upsert(Entry(habitId, date, amount))
     }
+
+    private suspend fun requireHabit(habitId: Long): Habit =
+        requireNotNull(dao.habit(habitId)) { "hábito $habitId não existe" }
 
     private suspend fun <T> write(block: suspend () -> T): T {
         val result = mutex.withLock { block() }

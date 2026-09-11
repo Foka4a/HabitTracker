@@ -112,6 +112,19 @@ class HabitRepositoryTest {
         assertEquals(listOf(id), repo.day().due.map { it.id })
     }
 
+    @Test fun `toggleDayOff update e delete em habito inexistente rejeitam sem gravar`() = runTest {
+        val repo = repoAt("2026-09-11T12:00")
+        val ghost = testHabit(id = 999)
+        val before = writes
+
+        assertTrue(runCatching { repo.toggleDayOff(999) }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(runCatching { repo.update(ghost) }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(runCatching { repo.delete(ghost) }.exceptionOrNull() is IllegalArgumentException)
+
+        assertTrue(repo.habits().isEmpty())
+        assertEquals(before, writes)
+    }
+
     @Test fun `afterWrite roda uma vez por gravacao e nunca em leitura`() = runTest {
         val repo = repoAt("2026-09-11T12:00")
         val id = repo.create(testHabit())
